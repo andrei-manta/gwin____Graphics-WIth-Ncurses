@@ -1,0 +1,130 @@
+#include <stdlib.h>
+#include "gwin_3D_virtual_scenes.h"
+#include "gwin_logging.h"
+#include "gwin_error_handling.h"
+
+gwin_3D_virtual_scenes_table _gwin_3D_virtual_scenes_table;
+
+signed char gwin_init_3D_virtual_scenes(void)
+{
+  _gwin_3D_virtual_scenes_table.first = (gwin_3D_virtual_scenes_table_node *)NULL;
+  _gwin_3D_virtual_scenes_table.last = (gwin_3D_virtual_scenes_table_node *)NULL;
+
+  return (signed char)0;
+}
+
+signed char gwin_request_3D_virtual_scene(gwin_3D_virtual_scene **where_to_store_virtual_scene_address)
+{
+  if(where_to_store_virtual_scene_address == NULL)
+  {
+    gwin_log_function_error("this function itself", "received NULL pointer as parameter", -1, "gwin_request_3D_virtual_scene()");
+
+    return (signed char)-1;
+  }
+
+  gwin_3D_virtual_scenes_table_node *new_virtual_scene = (gwin_3D_virtual_scenes_table_node *)malloc(sizeof(gwin_3D_virtual_scenes_table_node));
+
+  if(new_virtual_scene == (gwin_3D_virtual_scenes_table_node *)NULL)
+  {
+    gwin_log_function_error("malloc()", "returned NULL", -1, "gwin_request_3D_virtual_scene()");
+    return (signed char)-2;
+  }
+
+  new_virtual_scene->current_scene.triangles = (gwin_3D_triangle *)NULL;
+  new_virtual_scene->current_scene.triangle_count = (signed int)0;
+  new_virtual_scene->next_scene = (gwin_3D_virtual_scenes_table_node *)NULL;
+
+  if(_gwin_3D_virtual_scenes_table.first == (gwin_3D_virtual_scenes_table_node *)NULL)
+  {
+    _gwin_3D_virtual_scenes_table.first = new_virtual_scene;
+    _gwin_3D_virtual_scenes_table.last = new_virtual_scene;
+  }
+  else
+  {
+    _gwin_3D_virtual_scenes_table.last->next_scene = new_virtual_scene;
+    _gwin_3D_virtual_scenes_table.last = new_virtual_scene;
+  }
+
+  *where_to_store_virtual_scene_address = &_gwin_3D_virtual_scenes_table.last->current_scene;
+
+  return (signed char)0;
+}
+
+signed char gwin_delete_3D_virtual_scene(gwin_3D_virtual_scene *scene)
+{
+  if(scene == NULL)
+  {
+    gwin_log_function_error("this function itself", "received NULL pointer as parameter", -1, "gwin_delete_3D_virtual_scene()");
+    return (signed char)-1;
+  }
+
+  gwin_3D_virtual_scenes_table_node *prev = NULL;
+  gwin_3D_virtual_scenes_table_node *node = _gwin_3D_virtual_scenes_table.first;
+
+  while(node != NULL && &node->current_scene != scene)
+  {
+    prev = node;
+    node = node->next_scene;
+  }
+
+  if(node == NULL)
+  {
+    gwin_log_function_error("this function itself", "virtual scene not found in table", -1, "gwin_delete_3D_virtual_scene()");
+    return (signed char)-2;
+  }
+
+  if(prev == NULL)
+  {
+    _gwin_3D_virtual_scenes_table.first = node->next_scene;
+  }
+  else
+  {
+    prev->next_scene = node->next_scene;
+  }
+
+  if(node == _gwin_3D_virtual_scenes_table.last)
+  {
+    _gwin_3D_virtual_scenes_table.last = prev;   // NULL if list is now empty
+  }
+
+  free(node->current_scene.triangles);
+  free(node);
+
+  return (signed char)0;
+}
+
+signed char gwin_give_triangles_to_3D_virtual_scene(gwin_3D_virtual_scene *which_virtual_scene, gwin_3D_triangle *triangles,
+                                                    signed int triangle_count)
+{
+  if(which_virtual_scene == (gwin_3D_virtual_scene *)NULL)
+  {
+    gwin_log_function_error("this function itself", "received NULL pointer as parameter", -1,
+                            "gwin_give_triangles_to_3D_virtual_scene()");
+    return (signed char)-1;
+  }
+
+  if(triangles == (gwin_3D_triangle *)NULL)
+  {
+    gwin_log_function_error("this function itself", "triangles is NULL", -2, "gwin_give_triangles_to_3D_virtual_scene()");
+    return (signed char)-2;
+  }
+
+  if(triangle_count <= (signed int)0)
+  {
+    gwin_log_function_error("this function itself", "triangle_count is not positive", -3,
+                            "gwin_give_triangles_to_3D_virtual_scene()");
+    return (signed char)-3;
+  }
+
+  if(which_virtual_scene->triangles != (gwin_3D_triangle *)NULL)
+  {
+    gwin_log_function_error("this function itself", "virtual scene already has triangles", -4,
+                            "gwin_give_triangles_to_3D_virtual_scene()");
+    return (signed char)-4;
+  }
+
+  which_virtual_scene->triangles = triangles;
+  which_virtual_scene->triangle_count = triangle_count;
+
+  return (signed char)0;
+}
