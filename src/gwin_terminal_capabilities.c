@@ -8,6 +8,7 @@
 #include "gwin_error_handling.h"
 #include "gwin_virtual_screens.h"
 #include "gwin_2D_realtime_coordinator.h"
+#include "gwin_3D_virtual_scenes.h"
 #define _XOPEN_SOURCE_EXTENDED
 #include <ncursesw/ncurses.h>
 
@@ -102,6 +103,16 @@ signed char gwin_init_terminal_graphics()
   {
     gwin_log_function_error("gwin_init_2D_realtime_queue()", "returned with error",
                             gwin_init_2D_realtime_queue_return, "gwin_init_terminal_graphics()");
+
+    return (signed char)-1;
+  }
+
+  signed char gwin_init_3D_virtual_scenes_return = gwin_init_3D_virtual_scenes();
+
+  if(gwin_init_3D_virtual_scenes_return != (signed char)0)
+  {
+    gwin_log_function_error("gwin_init_3D_virtual_scenes()", "returned with error",
+                            gwin_init_3D_virtual_scenes_return, "gwin_init_terminal_graphics()");
 
     return (signed char)-1;
   }
