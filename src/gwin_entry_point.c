@@ -38,8 +38,8 @@ signed int main()
     return (signed int)-1;
   }
 
-  // small test of the 3D virtual scenes: request a scene, give it 2 triangles, read them back through the scene,
-  // delete the scene (which also deallocates the triangles), nothing is drawn, only logged
+  // small test of the 3D virtual scenes: request a scene, give it 2 triangles and 1 material, read them back through the scene,
+  // delete the scene (which also deallocates the triangles and the materials), nothing is drawn, only logged
   gwin_3D_virtual_scene *test_virtual_scene = (gwin_3D_virtual_scene *)NULL;
 
   signed char gwin_request_3D_virtual_scene_return = gwin_request_3D_virtual_scene(&test_virtual_scene);
@@ -62,7 +62,26 @@ signed int main()
     return (signed int)-1;
   }
 
-  // triangle t, point p is at (t, p, 1)
+  gwin_3D_material *test_materials = (gwin_3D_material *)malloc((size_t)1 * sizeof(gwin_3D_material));
+
+  if(test_materials == (gwin_3D_material *)NULL)
+  {
+    gwin_log_function_error("malloc()", "returned NULL", -1, "main()");
+    free(test_triangles);
+    gwin_end_terminal_graphics();
+
+    return (signed int)-1;
+  }
+
+  test_materials[0].ambient_coefficient = 0.1f;
+  test_materials[0].diffuse_coefficient = 0.7f;
+  test_materials[0].specular_coefficient = 0.5f;
+  test_materials[0].shininess = 32.0f;
+  test_materials[0].R = (unsigned char)200;
+  test_materials[0].G = (unsigned char)100;
+  test_materials[0].B = (unsigned char)50;
+
+  // triangle t, point p is at (t, p, 1), both triangles use the one material
   for(int triangle = 0; triangle < 2; triangle++)
   {
     for(int point = 0; point < 3; point++)
@@ -71,22 +90,26 @@ signed int main()
       test_triangles[triangle].points[point].y = (float)point;
       test_triangles[triangle].points[point].z = 1.0f;
     }
+
+    test_triangles[triangle].material = &test_materials[0];
   }
 
   signed char gwin_give_triangles_to_3D_virtual_scene_return =
-    gwin_give_triangles_to_3D_virtual_scene(test_virtual_scene, test_triangles, (signed int)2);
+    gwin_give_triangles_to_3D_virtual_scene(test_virtual_scene, test_triangles, (signed int)2, test_materials, (signed int)1);
 
   if(gwin_give_triangles_to_3D_virtual_scene_return != (signed char)0)
   {
     gwin_log_function_error("gwin_give_triangles_to_3D_virtual_scene()", "returned with error",
                             gwin_give_triangles_to_3D_virtual_scene_return, "main()");
     free(test_triangles);
+    free(test_materials);
     gwin_end_terminal_graphics();
 
     return (signed int)-1;
   }
 
-  // the scene owns the triangles now, so test_triangles is not used anymore, everything is read through the scene
+  // the scene owns the triangles and the materials now, so test_triangles and test_materials are not used anymore,
+  // everything is read through the scene
   int failed_3D_checks = 0;
 
   failed_3D_checks += (test_virtual_scene->triangle_count != (signed int)2);
@@ -95,6 +118,10 @@ signed int main()
   failed_3D_checks += (test_virtual_scene->triangles[1].points[2].x != 1.0f);
   failed_3D_checks += (test_virtual_scene->triangles[1].points[2].y != 2.0f);
   failed_3D_checks += (test_virtual_scene->triangles[1].points[2].z != 1.0f);
+  failed_3D_checks += (test_virtual_scene->material_count != (signed int)1);
+  failed_3D_checks += (test_virtual_scene->triangles[1].material != &test_virtual_scene->materials[0]);
+  failed_3D_checks += (test_virtual_scene->triangles[1].material->shininess != 32.0f);
+  failed_3D_checks += (test_virtual_scene->materials[0].B != (unsigned char)50);
 
   signed char gwin_delete_3D_virtual_scene_return = gwin_delete_3D_virtual_scene(test_virtual_scene);
 

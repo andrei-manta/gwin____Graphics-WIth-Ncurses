@@ -33,6 +33,8 @@ signed char gwin_request_3D_virtual_scene(gwin_3D_virtual_scene **where_to_store
 
   new_virtual_scene->current_scene.triangles = (gwin_3D_triangle *)NULL;
   new_virtual_scene->current_scene.triangle_count = (signed int)0;
+  new_virtual_scene->current_scene.materials = (gwin_3D_material *)NULL;
+  new_virtual_scene->current_scene.material_count = (signed int)0;
 
   // everything about the camera starts at zero, except for the pixel size of the screen
   new_virtual_scene->current_scene.camera_position.x = 0.0f;
@@ -105,13 +107,15 @@ signed char gwin_delete_3D_virtual_scene(gwin_3D_virtual_scene *scene)
   }
 
   free(node->current_scene.triangles);
+  free(node->current_scene.materials);
   free(node);
 
   return (signed char)0;
 }
 
 signed char gwin_give_triangles_to_3D_virtual_scene(gwin_3D_virtual_scene *which_virtual_scene, gwin_3D_triangle *triangles,
-                                                    signed int triangle_count)
+                                                    signed int triangle_count, gwin_3D_material *materials,
+                                                    signed int material_count)
 {
   if(which_virtual_scene == (gwin_3D_virtual_scene *)NULL)
   {
@@ -133,6 +137,19 @@ signed char gwin_give_triangles_to_3D_virtual_scene(gwin_3D_virtual_scene *which
     return (signed char)-3;
   }
 
+  if(materials == (gwin_3D_material *)NULL)
+  {
+    gwin_log_function_error("this function itself", "materials is NULL", -5, "gwin_give_triangles_to_3D_virtual_scene()");
+    return (signed char)-5;
+  }
+
+  if(material_count <= (signed int)0)
+  {
+    gwin_log_function_error("this function itself", "material_count is not positive", -6,
+                            "gwin_give_triangles_to_3D_virtual_scene()");
+    return (signed char)-6;
+  }
+
   if(which_virtual_scene->triangles != (gwin_3D_triangle *)NULL)
   {
     gwin_log_function_error("this function itself", "virtual scene already has triangles", -4,
@@ -142,6 +159,8 @@ signed char gwin_give_triangles_to_3D_virtual_scene(gwin_3D_virtual_scene *which
 
   which_virtual_scene->triangles = triangles;
   which_virtual_scene->triangle_count = triangle_count;
+  which_virtual_scene->materials = materials;
+  which_virtual_scene->material_count = material_count;
 
   return (signed char)0;
 }
