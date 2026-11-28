@@ -12,6 +12,14 @@ typedef struct{
 typedef struct{
   gwin_3D_triangle *triangles;
   signed int triangle_count;
+  gwin_3D_vector camera_position;           // position of the camera in the world
+  gwin_3D_vector camera_up_vector;          // the direction that is up for the camera and the screen, must not be parallel to the
+                                            // line from the camera to the center of the screen
+  gwin_3D_vector screen_center_position;    // position in the world of the center point of the screen the rays pass through
+  signed short screen_pixel_rows;           // taken from the logical rows of the terminal when the scene is requested
+  signed short screen_pixel_columns;        // taken from the logical columns of the terminal when the scene is requested
+  float screen_physical_height;             // size of the screen in the world
+  float screen_physical_width;
 }gwin_3D_virtual_scene;
 
 typedef struct gwin_3D_virtual_scenes_table_node gwin_3D_virtual_scenes_table_node;

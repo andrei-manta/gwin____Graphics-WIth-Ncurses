@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "gwin_3D_virtual_scenes.h"
+#include "gwin_terminal_capabilities.h"
 #include "gwin_logging.h"
 #include "gwin_error_handling.h"
 
@@ -32,6 +33,22 @@ signed char gwin_request_3D_virtual_scene(gwin_3D_virtual_scene **where_to_store
 
   new_virtual_scene->current_scene.triangles = (gwin_3D_triangle *)NULL;
   new_virtual_scene->current_scene.triangle_count = (signed int)0;
+
+  // everything about the camera starts at zero, except for the pixel size of the screen
+  new_virtual_scene->current_scene.camera_position.x = 0.0f;
+  new_virtual_scene->current_scene.camera_position.y = 0.0f;
+  new_virtual_scene->current_scene.camera_position.z = 0.0f;
+  new_virtual_scene->current_scene.camera_up_vector.x = 0.0f;
+  new_virtual_scene->current_scene.camera_up_vector.y = 0.0f;
+  new_virtual_scene->current_scene.camera_up_vector.z = 0.0f;
+  new_virtual_scene->current_scene.screen_center_position.x = 0.0f;
+  new_virtual_scene->current_scene.screen_center_position.y = 0.0f;
+  new_virtual_scene->current_scene.screen_center_position.z = 0.0f;
+  new_virtual_scene->current_scene.screen_pixel_rows = _gwin_terminal_capabilities.logical_rows;
+  new_virtual_scene->current_scene.screen_pixel_columns = _gwin_terminal_capabilities.logical_columns;
+  new_virtual_scene->current_scene.screen_physical_height = 0.0f;
+  new_virtual_scene->current_scene.screen_physical_width = 0.0f;
+
   new_virtual_scene->next_scene = (gwin_3D_virtual_scenes_table_node *)NULL;
 
   if(_gwin_3D_virtual_scenes_table.first == (gwin_3D_virtual_scenes_table_node *)NULL)
