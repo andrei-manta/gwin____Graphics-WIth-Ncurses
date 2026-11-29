@@ -3,13 +3,18 @@
 
 #include "gwin_3D_rendering.h"
 
-// the triangles array and the materials array are allocated on the heap by the user and then given to the scene, from that
-// point on the scene owns both and deallocates them when the scene is deleted
+// the triangles array, the materials array and the lights array are allocated on the heap by the user and then given to the
+// scene, from that point on the scene owns all three and deallocates them when the scene is deleted
 typedef struct{
   gwin_3D_triangle *triangles;
   signed int triangle_count;
   gwin_3D_material *materials;
   signed int material_count;
+  gwin_3D_scene_light *lights;
+  signed int light_count;
+  unsigned char ambient_R;                  // ambient light of the whole scene, 255 is full intensity
+  unsigned char ambient_G;
+  unsigned char ambient_B;
   gwin_3D_vector camera_position;           // position of the camera in the world
   gwin_3D_vector camera_up_vector;          // the direction that is up for the camera and the screen, must not be parallel to the
                                             // line from the camera to the center of the screen
@@ -38,10 +43,11 @@ signed char gwin_init_3D_virtual_scenes(void);
 signed char gwin_request_3D_virtual_scene(gwin_3D_virtual_scene **where_to_store_virtual_scene_address);
 signed char gwin_delete_3D_virtual_scene(gwin_3D_virtual_scene *scene);
 
-// on success the caller must not use or free the triangles pointer and the materials pointer anymore, on error the caller
-// still owns both
+// on success the caller must not use or free the triangles, materials and lights pointers anymore, on error the caller
+// still owns all three
 signed char gwin_give_triangles_to_3D_virtual_scene(gwin_3D_virtual_scene *which_virtual_scene, gwin_3D_triangle *triangles,
                                                     signed int triangle_count, gwin_3D_material *materials,
-                                                    signed int material_count);
+                                                    signed int material_count, gwin_3D_scene_light *lights,
+                                                    signed int light_count);
 
 #endif
