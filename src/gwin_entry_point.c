@@ -354,7 +354,7 @@ signed int main()
     }
   }
 
-  // after the last frame (the last 3D one) the screen just stays on it, the loop only ends on error (or Ctrl+C)
+  // shows the queued frames one per tick, returns when the queue is empty or on error
   signed char gwin_2D_realtime_run_return = gwin_2D_realtime_run(frames_per_second);
 
   if(gwin_2D_realtime_run_return != (signed char)0)

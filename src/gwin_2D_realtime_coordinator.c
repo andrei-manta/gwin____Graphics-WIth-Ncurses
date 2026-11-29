@@ -64,41 +64,38 @@ signed char gwin_2D_realtime_run(signed short frames_per_second)
 
   int milliseconds_per_frame = (int)1000 / (int)frames_per_second;
 
-  while(1)
+  while(_gwin_2D_realtime_queue.first != (gwin_2D_realtime_queue_node *)NULL)
   {
     gwin_2D_realtime_queue_node *node_to_render = _gwin_2D_realtime_queue.first;
 
-    if(node_to_render != (gwin_2D_realtime_queue_node *)NULL)
+    _gwin_2D_realtime_queue.first = node_to_render->next_node;
+
+    if(_gwin_2D_realtime_queue.first == (gwin_2D_realtime_queue_node *)NULL)
     {
-      _gwin_2D_realtime_queue.first = node_to_render->next_node;
+      _gwin_2D_realtime_queue.last = (gwin_2D_realtime_queue_node *)NULL;
+    }
 
-      if(_gwin_2D_realtime_queue.first == (gwin_2D_realtime_queue_node *)NULL)
-      {
-        _gwin_2D_realtime_queue.last = (gwin_2D_realtime_queue_node *)NULL;
-      }
+    signed char gwin_write_virtual_screen_to_physical_screen_return =
+      gwin_write_virtual_screen_to_physical_screen(node_to_render->virtual_screen);
 
-      signed char gwin_write_virtual_screen_to_physical_screen_return =
-        gwin_write_virtual_screen_to_physical_screen(node_to_render->virtual_screen);
+    signed char gwin_delete_virtual_screen_return = gwin_delete_virtual_screen(node_to_render->virtual_screen);
 
-      signed char gwin_delete_virtual_screen_return = gwin_delete_virtual_screen(node_to_render->virtual_screen);
+    free(node_to_render);
 
-      free(node_to_render);
+    if(gwin_write_virtual_screen_to_physical_screen_return != (signed char)0)
+    {
+      gwin_log_function_error("gwin_write_virtual_screen_to_physical_screen()", "returned with error",
+                              gwin_write_virtual_screen_to_physical_screen_return, "gwin_2D_realtime_run()");
 
-      if(gwin_write_virtual_screen_to_physical_screen_return != (signed char)0)
-      {
-        gwin_log_function_error("gwin_write_virtual_screen_to_physical_screen()", "returned with error",
-                                gwin_write_virtual_screen_to_physical_screen_return, "gwin_2D_realtime_run()");
+      return (signed char)-2;
+    }
 
-        return (signed char)-2;
-      }
+    if(gwin_delete_virtual_screen_return != (signed char)0)
+    {
+      gwin_log_function_error("gwin_delete_virtual_screen()", "returned with error",
+                              gwin_delete_virtual_screen_return, "gwin_2D_realtime_run()");
 
-      if(gwin_delete_virtual_screen_return != (signed char)0)
-      {
-        gwin_log_function_error("gwin_delete_virtual_screen()", "returned with error",
-                                gwin_delete_virtual_screen_return, "gwin_2D_realtime_run()");
-
-        return (signed char)-3;
-      }
+      return (signed char)-3;
     }
 
     napms(milliseconds_per_frame);
