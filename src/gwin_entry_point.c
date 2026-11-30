@@ -178,76 +178,12 @@ signed int main()
   snprintf(debug_buf, 64, "3D virtual scene test passed");
   gwin_log(debug_buf);
 
-  int last_y = (int)_gwin_terminal_capabilities.logical_rows - (int)1;
-  int last_x = (int)_gwin_terminal_capabilities.logical_columns - (int)1;
-
   signed short frames_per_second = (signed short)30;
-  int total_frames = 120;
 
-  // all the frames are drawn and queued first, then the realtime loop shows one per tick and deallocates it
-  for(int frame_number = 0; frame_number < total_frames; frame_number++)
-  {
-    gwin_virtual_screen *frame_virtual_screen = (gwin_virtual_screen *)NULL;
-
-    signed char gwin_request_virtual_screen_return = gwin_request_virtual_screen(&frame_virtual_screen);
-
-    if(gwin_request_virtual_screen_return != (signed char)0)
-    {
-      gwin_log_function_error("gwin_request_virtual_screen()", "returned with error", gwin_request_virtual_screen_return, "main()");
-      gwin_end_terminal_graphics();
-
-      return (signed int)-1;
-    }
-
-    // goes from 2 to last_x - 2 over the frames
-    int sweep_x = 2 + frame_number * (last_x - 4) / (total_frames - 1);
-
-    // goes from 8 to last_x - 8 over the frames
-    int circle_x = 8 + frame_number * (last_x - 16) / (total_frames - 1);
-
-    // goes from 0 to 255 over the frames, the colours are made from it
-    int fade = frame_number * 255 / (total_frames - 1);
-
-    int failed_draw_calls = 0;
-
-    // line, fixed at the top left, its other end sweeps along the bottom (starts vertical, then turns into diagonals),
-    // goes from red to yellow
-    failed_draw_calls += (gwin_draw_line_made_of_one_color(frame_virtual_screen, (signed short)2, (signed short)2,
-                                                           (signed short)(last_y - 2), (signed short)sweep_x,
-                                                           255, (unsigned char)fade, 0) != (signed char)0);
-
-    // point, moves along the middle row from right to left, goes from white to magenta
-    failed_draw_calls += (gwin_draw_point(frame_virtual_screen, (signed short)(last_y / 2), (signed short)(last_x - sweep_x),
-                                          255, (unsigned char)(255 - fade), 255) != (signed char)0);
-
-    // circle, moves along the lower part from left to right, goes from cyan to magenta
-    failed_draw_calls += (gwin_draw_circle_made_of_one_color(frame_virtual_screen, (signed short)(last_y - 10),
-                                                             (signed short)circle_x, (signed short)6,
-                                                             (unsigned char)fade, (unsigned char)(255 - fade), 255) != (signed char)0);
-
-    if(failed_draw_calls != 0)
-    {
-      gwin_log_function_error("gwin_draw_*()", "some draw calls returned error", failed_draw_calls, "main()");
-      gwin_end_terminal_graphics();
-
-      return (signed int)-1;
-    }
-
-    signed char gwin_2D_realtime_enqueue_virtual_screen_return = gwin_2D_realtime_enqueue_virtual_screen(frame_virtual_screen);
-
-    if(gwin_2D_realtime_enqueue_virtual_screen_return != (signed char)0)
-    {
-      gwin_log_function_error("gwin_2D_realtime_enqueue_virtual_screen()", "returned with error",
-                              gwin_2D_realtime_enqueue_virtual_screen_return, "main()");
-      gwin_end_terminal_graphics();
-
-      return (signed int)-1;
-    }
-  }
-
-  // 5 seconds of 3D frames, each one is a new scene because rendering a scene deletes it, every frame is ray traced and queued
-  // after the 2D frames, so the screen stays on the last one
-  int orbit_seconds = 5;
+  // every frame is a new scene because rendering a scene deletes it, every frame is ray traced and queued, then the realtime loop
+  // shows one per tick
+  int orbit_seconds = 10;
+  int orbit_laps = 2;
   int orbit_frames = (int)frames_per_second * orbit_seconds;
 
   for(int orbit_frame = 0; orbit_frame < orbit_frames; orbit_frame++)
@@ -323,10 +259,13 @@ signed int main()
 
     // the camera looks at the pyramid, the screen is 1 unit in front of the camera and as high as 1 unit,
     // its width follows the pixel size so that the pixels are square
-    // the camera goes once around the pyramid, on a circle of radius 10 around its vertical axis, at a height of 3,
-    // it starts in front of the pyramid, the light does not move so the lighting changes while the camera goes around
-    float orbit_angle = 2.0f * 3.14159265f * (float)orbit_frame / (float)orbit_frames;
-    gwin_3D_vector demo_camera_position = {10.0f * sinf(orbit_angle), 3.0f, 3.0f - 10.0f * cosf(orbit_angle)};
+    // the camera goes orbit_laps times around the pyramid, on a circle of radius 10 around its vertical axis, starting in front
+    // of it, while its height goes once from 4 down to 2, up to 6 and back to 4 over the whole orbit,
+    // the light does not move so the lighting changes while the camera goes around
+    float orbit_progress = (float)orbit_frame / (float)orbit_frames;
+    float orbit_angle = 2.0f * 3.14159265f * (float)orbit_laps * orbit_progress;
+    float orbit_height = 4.0f - 2.0f * sinf(2.0f * 3.14159265f * orbit_progress);
+    gwin_3D_vector demo_camera_position = {10.0f * sinf(orbit_angle), orbit_height, 3.0f - 10.0f * cosf(orbit_angle)};
     gwin_3D_vector demo_camera_target = {0.0f, 0.8f, 3.0f};
     gwin_3D_vector demo_camera_forward = gwin_3D_vector_normalize(gwin_3D_vector_subtract(demo_camera_target, demo_camera_position));
 
