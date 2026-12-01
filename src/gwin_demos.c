@@ -17,7 +17,7 @@ signed char gwin_demo_3D_orbit(signed short frames_per_second)
     return (signed char)-1;
   }
 
-  int orbit_seconds = 10;
+  int orbit_seconds = 60;
   int orbit_laps = 2;
   int orbit_frames = (int)frames_per_second * orbit_seconds;
 
@@ -35,8 +35,8 @@ signed char gwin_demo_3D_orbit(signed short frames_per_second)
       return (signed char)-2;
     }
 
-    gwin_3D_triangle *demo_triangles = (gwin_3D_triangle *)malloc((size_t)6 * sizeof(gwin_3D_triangle));
-    gwin_3D_material *demo_materials = (gwin_3D_material *)malloc((size_t)2 * sizeof(gwin_3D_material));
+    gwin_3D_triangle *demo_triangles = (gwin_3D_triangle *)malloc((size_t)30 * sizeof(gwin_3D_triangle));
+    gwin_3D_material *demo_materials = (gwin_3D_material *)malloc((size_t)4 * sizeof(gwin_3D_material));
     gwin_3D_scene_light *demo_lights = (gwin_3D_scene_light *)malloc((size_t)1 * sizeof(gwin_3D_scene_light));
 
     if(demo_triangles == (gwin_3D_triangle *)NULL || demo_materials == (gwin_3D_material *)NULL ||
@@ -50,29 +50,45 @@ signed char gwin_demo_3D_orbit(signed short frames_per_second)
       return (signed char)-3;
     }
 
-    gwin_3D_vector demo_points[9] = {{-6.0f, 0.0f, -3.0f}, {6.0f, 0.0f, -3.0f}, {6.0f, 0.0f, 9.0f}, {-6.0f, 0.0f, 9.0f},
+    gwin_3D_vector demo_points[30] = {{-6.0f, 0.0f, -3.0f}, {6.0f, 0.0f, -3.0f}, {6.0f, 0.0f, 9.0f}, {-6.0f, 0.0f, 9.0f},
                                      {-1.5f, 0.0f, 1.5f}, {1.5f, 0.0f, 1.5f}, {1.5f, 0.0f, 4.5f}, {-1.5f, 0.0f, 4.5f},
-                                     {0.0f, 2.5f, 3.0f}};
+                                     {0.0f, 2.5f, 3.0f},
+                                     {-4.5f, 0.0f, 5.5f}, {-3.0f, 0.0f, 5.5f}, {-3.0f, 0.0f, 7.0f}, {-4.5f, 0.0f, 7.0f},
+                                     {-4.5f, 1.5f, 5.5f}, {-3.0f, 1.5f, 5.5f}, {-3.0f, 1.5f, 7.0f}, {-4.5f, 1.5f, 7.0f},
+                                     {3.5f, 0.0f, 5.5f}, {5.0f, 0.0f, 5.5f}, {5.0f, 0.0f, 7.0f}, {3.5f, 0.0f, 7.0f},
+                                     {4.25f, 1.8f, 6.25f},
+                                     {-4.5f, 0.0f, -1.5f}, {-3.8f, 0.0f, -1.5f}, {-3.8f, 0.0f, -0.8f}, {-4.5f, 0.0f, -0.8f},
+                                     {-4.5f, 3.5f, -1.5f}, {-3.8f, 3.5f, -1.5f}, {-3.8f, 3.5f, -0.8f}, {-4.5f, 3.5f, -0.8f}};
 
-    int demo_triangle_points[6][3] = {{0, 3, 2}, {0, 2, 1}, {4, 5, 8}, {5, 6, 8}, {6, 7, 8}, {7, 4, 8}};
+    int demo_triangle_points[30][3] = {{0, 3, 2}, {0, 2, 1},
+                                       {4, 5, 8}, {5, 6, 8}, {6, 7, 8}, {7, 4, 8},
+                                       {9, 10, 14}, {9, 14, 13}, {10, 11, 15}, {10, 15, 14}, {11, 12, 16}, {11, 16, 15},
+                                       {12, 9, 13}, {12, 13, 16}, {13, 14, 15}, {13, 15, 16},
+                                       {17, 18, 21}, {18, 19, 21}, {19, 20, 21}, {20, 17, 21},
+                                       {22, 23, 27}, {22, 27, 26}, {23, 24, 28}, {23, 28, 27}, {24, 25, 29}, {24, 29, 28},
+                                       {25, 22, 26}, {25, 26, 29}, {26, 27, 28}, {26, 28, 29}};
 
-    for(int triangle = 0; triangle < 6; triangle++)
+    int demo_triangle_materials[30] = {0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2};
+
+    for(int triangle = 0; triangle < 30; triangle++)
     {
       for(int point = 0; point < 3; point++)
       {
         demo_triangles[triangle].points[point] = demo_points[demo_triangle_points[triangle][point]];
       }
 
-      demo_triangles[triangle].material = &demo_materials[triangle < 2 ? 0 : 1];
+      demo_triangles[triangle].material = &demo_materials[demo_triangle_materials[triangle]];
     }
 
     demo_materials[0] = (gwin_3D_material){0.25f, 0.8f, 0.2f, 20.0f, 90, 160, 90};
     demo_materials[1] = (gwin_3D_material){0.25f, 0.8f, 0.6f, 40.0f, 220, 70, 50};
+    demo_materials[2] = (gwin_3D_material){0.25f, 0.8f, 0.5f, 30.0f, 70, 110, 220};
+    demo_materials[3] = (gwin_3D_material){0.25f, 0.8f, 0.7f, 60.0f, 230, 200, 60};
 
     demo_lights[0] = (gwin_3D_scene_light){{4.0f, 6.0f, -2.0f}, 255, 255, 255, 255, 255, 255};
 
     signed char gwin_give_triangles_to_3D_virtual_scene_return =
-      gwin_give_triangles_to_3D_virtual_scene(demo_scene, demo_triangles, (signed int)6, demo_materials, (signed int)2,
+      gwin_give_triangles_to_3D_virtual_scene(demo_scene, demo_triangles, (signed int)30, demo_materials, (signed int)4,
                                               demo_lights, (signed int)1);
 
     if(gwin_give_triangles_to_3D_virtual_scene_return != (signed char)0)
