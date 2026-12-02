@@ -1,6 +1,8 @@
 #ifndef GWIN_VIRTUAL_SCREENS_H
 #define GWIN_VIRTUAL_SCREENS_H
 
+#include <pthread.h>
+
 typedef struct{
   unsigned char R;
   unsigned char G;
@@ -23,6 +25,7 @@ typedef struct{
   signed short virtual_screen_columns;
   gwin_virtual_screens_table_node *first;
   gwin_virtual_screens_table_node *last;
+  pthread_mutex_t mutex;
 }gwin_virtual_screens_table;
 
 extern gwin_virtual_screens_table _gwin_virtual_screens_table;

@@ -8,7 +8,10 @@
 #define _XOPEN_SOURCE_EXTENDED
 #include <ncursesw/ncurses.h>
 
-gwin_virtual_screens_table _gwin_virtual_screens_table;
+gwin_virtual_screens_table _gwin_virtual_screens_table = {(signed short)0, (signed short)0,
+                                                          (gwin_virtual_screens_table_node *)NULL,
+                                                          (gwin_virtual_screens_table_node *)NULL,
+                                                          PTHREAD_MUTEX_INITIALIZER};
 
 signed char gwin_init_virtual_screens()
 {
@@ -51,6 +54,8 @@ signed char gwin_request_virtual_screen(gwin_virtual_screen **where_to_store_vir
 
   new_virtual_screen->next_screen = (gwin_virtual_screens_table_node *)NULL;
 
+  pthread_mutex_lock(&_gwin_virtual_screens_table.mutex);
+
   if(_gwin_virtual_screens_table.first == (gwin_virtual_screens_table_node *)NULL)
   {
     _gwin_virtual_screens_table.first = new_virtual_screen;
@@ -64,6 +69,8 @@ signed char gwin_request_virtual_screen(gwin_virtual_screen **where_to_store_vir
 
   *where_to_store_virtual_screen_address = &_gwin_virtual_screens_table.last->current_screen;
 
+  pthread_mutex_unlock(&_gwin_virtual_screens_table.mutex);
+
   return (signed char)0;
 }
 
@@ -74,6 +81,8 @@ signed char gwin_delete_virtual_screen(gwin_virtual_screen *screen)
     gwin_log_function_error("this function itself", "received NULL pointer as parameter", -1, "gwin_delete_virtual_screen()");
     return (signed char)-1;
   }
+
+  pthread_mutex_lock(&_gwin_virtual_screens_table.mutex);
 
   gwin_virtual_screens_table_node *prev = NULL;
   gwin_virtual_screens_table_node *node = _gwin_virtual_screens_table.first;
@@ -86,6 +95,7 @@ signed char gwin_delete_virtual_screen(gwin_virtual_screen *screen)
 
   if(node == NULL)
   {
+    pthread_mutex_unlock(&_gwin_virtual_screens_table.mutex);
     gwin_log_function_error("this function itself", "virtual screen not found in table", -1, "gwin_delete_virtual_screen()");
     return (signed char)-2;
   }
@@ -96,7 +106,9 @@ signed char gwin_delete_virtual_screen(gwin_virtual_screen *screen)
     prev->next_screen = node->next_screen;
 
   if(node == _gwin_virtual_screens_table.last)
-    _gwin_virtual_screens_table.last = prev;   // NULL if list is now empty
+    _gwin_virtual_screens_table.last = prev;
+
+  pthread_mutex_unlock(&_gwin_virtual_screens_table.mutex);
 
   free(node->current_screen.pixels);
   free(node);
