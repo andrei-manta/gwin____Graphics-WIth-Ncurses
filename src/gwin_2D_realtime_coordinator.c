@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <pthread.h>
 #include "gwin_2D_realtime_coordinator.h"
 #include "gwin_virtual_screens.h"
 #include "gwin_pixels.h"
@@ -7,7 +8,8 @@
 #define _XOPEN_SOURCE_EXTENDED
 #include <ncursesw/ncurses.h>
 
-gwin_2D_realtime_queue _gwin_2D_realtime_queue;
+gwin_2D_realtime_queue _gwin_2D_realtime_queue = {(gwin_2D_realtime_queue_node *)NULL, (gwin_2D_realtime_queue_node *)NULL,
+                                                  PTHREAD_MUTEX_INITIALIZER};
 
 signed char gwin_init_2D_realtime_queue(void)
 {
@@ -39,6 +41,8 @@ signed char gwin_2D_realtime_enqueue_virtual_screen(gwin_virtual_screen *which_v
   new_node->virtual_screen = which_virtual_screen;
   new_node->next_node = (gwin_2D_realtime_queue_node *)NULL;
 
+  pthread_mutex_lock(&_gwin_2D_realtime_queue.mutex);
+
   if(_gwin_2D_realtime_queue.first == (gwin_2D_realtime_queue_node *)NULL)
   {
     _gwin_2D_realtime_queue.first = new_node;
@@ -49,6 +53,8 @@ signed char gwin_2D_realtime_enqueue_virtual_screen(gwin_virtual_screen *which_v
     _gwin_2D_realtime_queue.last->next_node = new_node;
     _gwin_2D_realtime_queue.last = new_node;
   }
+
+  pthread_mutex_unlock(&_gwin_2D_realtime_queue.mutex);
 
   return (signed char)0;
 }
@@ -64,9 +70,18 @@ signed char gwin_2D_realtime_run(signed short frames_per_second)
 
   int milliseconds_per_frame = (int)1000 / (int)frames_per_second;
 
-  while(_gwin_2D_realtime_queue.first != (gwin_2D_realtime_queue_node *)NULL)
+  while(1)
   {
+    pthread_mutex_lock(&_gwin_2D_realtime_queue.mutex);
+
     gwin_2D_realtime_queue_node *node_to_render = _gwin_2D_realtime_queue.first;
+
+    if(node_to_render == (gwin_2D_realtime_queue_node *)NULL)
+    {
+      pthread_mutex_unlock(&_gwin_2D_realtime_queue.mutex);
+
+      return (signed char)0;
+    }
 
     _gwin_2D_realtime_queue.first = node_to_render->next_node;
 
@@ -74,6 +89,8 @@ signed char gwin_2D_realtime_run(signed short frames_per_second)
     {
       _gwin_2D_realtime_queue.last = (gwin_2D_realtime_queue_node *)NULL;
     }
+
+    pthread_mutex_unlock(&_gwin_2D_realtime_queue.mutex);
 
     signed char gwin_write_virtual_screen_to_physical_screen_return =
       gwin_write_virtual_screen_to_physical_screen(node_to_render->virtual_screen);
@@ -100,6 +117,4 @@ signed char gwin_2D_realtime_run(signed short frames_per_second)
 
     napms(milliseconds_per_frame);
   }
-
-  return (signed char)0;
 }
