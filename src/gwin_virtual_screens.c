@@ -9,6 +9,7 @@
 #include <ncursesw/ncurses.h>
 
 gwin_virtual_screens_table _gwin_virtual_screens_table = {(signed short)0, (signed short)0,
+                                                          (signed int)0,
                                                           (gwin_virtual_screens_table_node *)NULL,
                                                           (gwin_virtual_screens_table_node *)NULL,
                                                           PTHREAD_MUTEX_INITIALIZER};
@@ -17,6 +18,7 @@ signed char gwin_init_virtual_screens()
 {
   _gwin_virtual_screens_table.virtual_screen_rows = _gwin_terminal_capabilities.logical_rows;
   _gwin_virtual_screens_table.virtual_screen_columns = _gwin_terminal_capabilities.logical_columns;
+  _gwin_virtual_screens_table.next_order_number = (signed int)0;
   
   _gwin_virtual_screens_table.first = (gwin_virtual_screens_table_node *)NULL;
   _gwin_virtual_screens_table.last = (gwin_virtual_screens_table_node *)NULL;
@@ -55,6 +57,9 @@ signed char gwin_request_virtual_screen(gwin_virtual_screen **where_to_store_vir
   new_virtual_screen->next_screen = (gwin_virtual_screens_table_node *)NULL;
 
   pthread_mutex_lock(&_gwin_virtual_screens_table.mutex);
+
+  new_virtual_screen->current_screen.order_number = _gwin_virtual_screens_table.next_order_number;
+  _gwin_virtual_screens_table.next_order_number++;
 
   if(_gwin_virtual_screens_table.first == (gwin_virtual_screens_table_node *)NULL)
   {

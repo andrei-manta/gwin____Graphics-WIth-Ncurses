@@ -1,4 +1,5 @@
 #define _XOPEN_SOURCE_EXTENDED
+#include <pthread.h>
 #include <ncursesw/ncurses.h>
 
 typedef struct gwin_error_log_entry gwin_error_log_entry;
@@ -15,6 +16,7 @@ struct gwin_error_log_entry{
 typedef struct{
   gwin_error_log_entry *first_error;
   gwin_error_log_entry *last_error;
+  pthread_mutex_t mutex;
 }gwin_error_log;
 
 extern gwin_error_log _gwin_error_log;

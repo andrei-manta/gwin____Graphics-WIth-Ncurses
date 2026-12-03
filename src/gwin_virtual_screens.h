@@ -11,6 +11,7 @@ typedef struct{
 
 typedef struct{
    gwin_virtual_pixel *pixels;
+   signed int order_number;
 }gwin_virtual_screen;
 
 typedef struct gwin_virtual_screens_table_node gwin_virtual_screens_table_node;
@@ -23,6 +24,7 @@ struct gwin_virtual_screens_table_node{
 typedef struct{
   signed short virtual_screen_rows;
   signed short virtual_screen_columns;
+  signed int next_order_number;
   gwin_virtual_screens_table_node *first;
   gwin_virtual_screens_table_node *last;
   pthread_mutex_t mutex;
