@@ -48,10 +48,27 @@ signed char gwin_2D_realtime_enqueue_virtual_screen(gwin_virtual_screen *which_v
     _gwin_2D_realtime_queue.first = new_node;
     _gwin_2D_realtime_queue.last = new_node;
   }
-  else
+  else if(which_virtual_screen->order_number < _gwin_2D_realtime_queue.first->virtual_screen->order_number)
+  {
+    new_node->next_node = _gwin_2D_realtime_queue.first;
+    _gwin_2D_realtime_queue.first = new_node;
+  }
+  else if(which_virtual_screen->order_number >= _gwin_2D_realtime_queue.last->virtual_screen->order_number)
   {
     _gwin_2D_realtime_queue.last->next_node = new_node;
     _gwin_2D_realtime_queue.last = new_node;
+  }
+  else
+  {
+    gwin_2D_realtime_queue_node *node_before_the_new_one = _gwin_2D_realtime_queue.first;
+
+    while(node_before_the_new_one->next_node->virtual_screen->order_number <= which_virtual_screen->order_number)
+    {
+      node_before_the_new_one = node_before_the_new_one->next_node;
+    }
+
+    new_node->next_node = node_before_the_new_one->next_node;
+    node_before_the_new_one->next_node = new_node;
   }
 
   pthread_mutex_unlock(&_gwin_2D_realtime_queue.mutex);
