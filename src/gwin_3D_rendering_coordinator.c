@@ -6,8 +6,6 @@
 #include "gwin_logging.h"
 #include "gwin_error_handling.h"
 
-// traces one ray from the camera along ray_direction, if it hits a triangle the pixel (row, column) of the output virtual
-// screen gets the Phong color of the nearest hit, if it hits nothing the pixel is not touched
 static signed char gwin_3D_trace_ray_into_pixel(gwin_3D_virtual_scene *scene, gwin_virtual_screen *output_virtual_screen,
                                                 signed short row, signed short column, gwin_3D_vector ray_direction)
 {
@@ -45,7 +43,6 @@ static signed char gwin_3D_trace_ray_into_pixel(gwin_3D_virtual_scene *scene, gw
   gwin_3D_vector hit_point = gwin_3D_vector_add(scene->camera_position, gwin_3D_vector_scale(ray_direction, nearest_distance));
   gwin_3D_vector normal = gwin_3D_triangle_normal(&scene->triangles[nearest_triangle]);
 
-  // triangles are two sided, so the normal is turned to the side the ray comes from
   if(gwin_3D_vector_dot(normal, ray_direction) > 0.0f)
   {
     normal = gwin_3D_vector_scale(normal, -1.0f);
@@ -81,6 +78,7 @@ static signed char gwin_3D_trace_ray_into_pixel(gwin_3D_virtual_scene *scene, gw
 
   return (signed char)0;
 }
+
 signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_scene, gwin_virtual_screen *output_virtual_screen)
 {
   if(which_virtual_scene == (gwin_3D_virtual_scene *)NULL || output_virtual_screen == (gwin_virtual_screen *)NULL)
@@ -192,39 +190,6 @@ signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_sc
     return (signed char)-3;
   }
 
-  signed char gwin_delete_3D_virtual_scene_return = gwin_delete_3D_virtual_scene(which_virtual_scene);
-
-  if(gwin_delete_3D_virtual_scene_return != (signed char)0)
-  {
-    gwin_log_function_error("gwin_delete_3D_virtual_scene()", "returned with error", gwin_delete_3D_virtual_scene_return,
-                            "gwin_3D_render_virtual_scene()");
-
-    return (signed char)-4;
-  }
-
-  return (signed char)0;
-}
-
-  signed char gwin_2D_realtime_enqueue_virtual_screen_return = gwin_2D_realtime_enqueue_virtual_screen(output_virtual_screen);
-
-  if(gwin_2D_realtime_enqueue_virtual_screen_return != (signed char)0)
-  {
-    gwin_log_function_error("gwin_2D_realtime_enqueue_virtual_screen()", "returned with error",
-                            gwin_2D_realtime_enqueue_virtual_screen_return, "gwin_3D_render_virtual_scene()");
-
-    // the queue did not take the virtual screen, so it is still ours to deallocate
-    signed char gwin_delete_virtual_screen_return = gwin_delete_virtual_screen(output_virtual_screen);
-
-    if(gwin_delete_virtual_screen_return != (signed char)0)
-    {
-      gwin_log_function_error("gwin_delete_virtual_screen()", "returned with error", gwin_delete_virtual_screen_return,
-                              "gwin_3D_render_virtual_scene()");
-    }
-
-    return (signed char)-3;
-  }
-
-  // the virtual screen is queued, so the virtual scene is not needed anymore
   signed char gwin_delete_3D_virtual_scene_return = gwin_delete_3D_virtual_scene(which_virtual_scene);
 
   if(gwin_delete_3D_virtual_scene_return != (signed char)0)

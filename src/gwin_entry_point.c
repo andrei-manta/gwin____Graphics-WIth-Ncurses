@@ -11,7 +11,7 @@
 #include "gwin_3D_virtual_scenes.h"
 #include "gwin_3D_rendering_coordinator.h"
 #include "gwin_PPM_file_handling.h"
-#include "gwin_demos.h"
+#include "gwin_frame_rendering_coordinator.h"
 #define _XOPEN_SOURCE_EXTENDED
 #include <ncursesw/ncurses.h>
 
@@ -38,12 +38,13 @@ signed int main()
 
     return (signed int)-1;
   }
+  signed char gwin_frame_rendering_coordinator_run_hardcoded_3D_orbit_return =
+    gwin_frame_rendering_coordinator_run_hardcoded_3D_orbit();
 
-  signed char gwin_demo_3D_orbit_return = gwin_demo_3D_orbit((signed short)30);
-
-  if(gwin_demo_3D_orbit_return != (signed char)0)
+  if(gwin_frame_rendering_coordinator_run_hardcoded_3D_orbit_return != (signed char)0)
   {
-    gwin_log_function_error("gwin_demo_3D_orbit()", "returned with error", gwin_demo_3D_orbit_return, "main()");
+    gwin_log_function_error("gwin_frame_rendering_coordinator_run_hardcoded_3D_orbit()", "returned with error",
+                            gwin_frame_rendering_coordinator_run_hardcoded_3D_orbit_return, "main()");
     gwin_end_terminal_graphics();
 
     return (signed int)-1;

@@ -1,0 +1,6 @@
+#ifndef GWIN_FRAME_RENDERING_COORDINATOR_H
+#define GWIN_FRAME_RENDERING_COORDINATOR_H
+
+signed char gwin_frame_rendering_coordinator_run_hardcoded_3D_orbit(void);
+
+#endif
