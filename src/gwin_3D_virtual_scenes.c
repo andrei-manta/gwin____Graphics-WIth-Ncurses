@@ -1,10 +1,13 @@
 #include <stdlib.h>
+#include <pthread.h>
 #include "gwin_3D_virtual_scenes.h"
 #include "gwin_terminal_capabilities.h"
 #include "gwin_logging.h"
 #include "gwin_error_handling.h"
 
-gwin_3D_virtual_scenes_table _gwin_3D_virtual_scenes_table;
+gwin_3D_virtual_scenes_table _gwin_3D_virtual_scenes_table = {(gwin_3D_virtual_scenes_table_node *)NULL,
+                                                              (gwin_3D_virtual_scenes_table_node *)NULL,
+                                                              PTHREAD_MUTEX_INITIALIZER};
 
 signed char gwin_init_3D_virtual_scenes(void)
 {
@@ -58,6 +61,8 @@ signed char gwin_request_3D_virtual_scene(gwin_3D_virtual_scene **where_to_store
 
   new_virtual_scene->next_scene = (gwin_3D_virtual_scenes_table_node *)NULL;
 
+  pthread_mutex_lock(&_gwin_3D_virtual_scenes_table.mutex);
+
   if(_gwin_3D_virtual_scenes_table.first == (gwin_3D_virtual_scenes_table_node *)NULL)
   {
     _gwin_3D_virtual_scenes_table.first = new_virtual_scene;
@@ -71,6 +76,8 @@ signed char gwin_request_3D_virtual_scene(gwin_3D_virtual_scene **where_to_store
 
   *where_to_store_virtual_scene_address = &_gwin_3D_virtual_scenes_table.last->current_scene;
 
+  pthread_mutex_unlock(&_gwin_3D_virtual_scenes_table.mutex);
+
   return (signed char)0;
 }
 
@@ -81,6 +88,8 @@ signed char gwin_delete_3D_virtual_scene(gwin_3D_virtual_scene *scene)
     gwin_log_function_error("this function itself", "received NULL pointer as parameter", -1, "gwin_delete_3D_virtual_scene()");
     return (signed char)-1;
   }
+
+  pthread_mutex_lock(&_gwin_3D_virtual_scenes_table.mutex);
 
   gwin_3D_virtual_scenes_table_node *prev = NULL;
   gwin_3D_virtual_scenes_table_node *node = _gwin_3D_virtual_scenes_table.first;
@@ -93,6 +102,7 @@ signed char gwin_delete_3D_virtual_scene(gwin_3D_virtual_scene *scene)
 
   if(node == NULL)
   {
+    pthread_mutex_unlock(&_gwin_3D_virtual_scenes_table.mutex);
     gwin_log_function_error("this function itself", "virtual scene not found in table", -1, "gwin_delete_3D_virtual_scene()");
     return (signed char)-2;
   }
@@ -108,8 +118,10 @@ signed char gwin_delete_3D_virtual_scene(gwin_3D_virtual_scene *scene)
 
   if(node == _gwin_3D_virtual_scenes_table.last)
   {
-    _gwin_3D_virtual_scenes_table.last = prev;   // NULL if list is now empty
+    _gwin_3D_virtual_scenes_table.last = prev;
   }
+
+  pthread_mutex_unlock(&_gwin_3D_virtual_scenes_table.mutex);
 
   free(node->current_scene.triangles);
   free(node->current_scene.materials);

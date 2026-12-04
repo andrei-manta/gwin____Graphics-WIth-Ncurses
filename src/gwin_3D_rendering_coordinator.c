@@ -81,17 +81,14 @@ static signed char gwin_3D_trace_ray_into_pixel(gwin_3D_virtual_scene *scene, gw
 
   return (signed char)0;
 }
-
-signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_scene)
+signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_scene, gwin_virtual_screen *output_virtual_screen)
 {
-  if(which_virtual_scene == (gwin_3D_virtual_scene *)NULL)
+  if(which_virtual_scene == (gwin_3D_virtual_scene *)NULL || output_virtual_screen == (gwin_virtual_screen *)NULL)
   {
     gwin_log_function_error("this function itself", "received NULL pointer as parameter", -1, "gwin_3D_render_virtual_scene()");
 
     return (signed char)-1;
   }
-
-  // everything about the scene is checked before anything is allocated
 
   if(which_virtual_scene->triangles == (gwin_3D_triangle *)NULL || which_virtual_scene->materials == (gwin_3D_material *)NULL ||
      which_virtual_scene->lights == (gwin_3D_scene_light *)NULL || which_virtual_scene->triangle_count <= (signed int)0 ||
@@ -121,7 +118,6 @@ signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_sc
     return (signed char)-5;
   }
 
-  // forward goes from the camera to the center of the screen, right and true up are the other two axes of the screen
   gwin_3D_vector forward = gwin_3D_vector_normalize(gwin_3D_vector_subtract(which_virtual_scene->screen_center_position,
                                                                            which_virtual_scene->camera_position));
 
@@ -156,19 +152,6 @@ signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_sc
     }
   }
 
-  // a newly requested virtual screen is all black, which is what the pixels where no triangle is hit stay
-  gwin_virtual_screen *output_virtual_screen = (gwin_virtual_screen *)NULL;
-
-  signed char gwin_request_virtual_screen_return = gwin_request_virtual_screen(&output_virtual_screen);
-
-  if(gwin_request_virtual_screen_return != (signed char)0)
-  {
-    gwin_log_function_error("gwin_request_virtual_screen()", "returned with error", gwin_request_virtual_screen_return,
-                            "gwin_3D_render_virtual_scene()");
-
-    return (signed char)-2;
-  }
-
   signed short rows = which_virtual_scene->screen_pixel_rows;
   signed short columns = which_virtual_scene->screen_pixel_columns;
 
@@ -176,7 +159,6 @@ signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_sc
   {
     for(signed short column = (signed short)0; column < columns; column++)
     {
-      // center of this pixel on the screen, row 0 is the top and column 0 is the left
       float right_offset = (((float)column + 0.5f) / (float)columns - 0.5f) * which_virtual_scene->screen_physical_width;
       float up_offset = (0.5f - ((float)row + 0.5f) / (float)rows) * which_virtual_scene->screen_physical_height;
 
@@ -195,19 +177,33 @@ signed char gwin_3D_render_virtual_scene(gwin_3D_virtual_scene *which_virtual_sc
         gwin_log_function_error("gwin_3D_trace_ray_into_pixel()", "returned with error", gwin_3D_trace_ray_into_pixel_return,
                                 "gwin_3D_render_virtual_scene()");
 
-        // the virtual screen was never queued, so it is still ours to deallocate
-        signed char gwin_delete_virtual_screen_return = gwin_delete_virtual_screen(output_virtual_screen);
-
-        if(gwin_delete_virtual_screen_return != (signed char)0)
-        {
-          gwin_log_function_error("gwin_delete_virtual_screen()", "returned with error", gwin_delete_virtual_screen_return,
-                                  "gwin_3D_render_virtual_scene()");
-        }
-
         return (signed char)-6;
       }
     }
   }
+
+  signed char gwin_2D_realtime_enqueue_virtual_screen_return = gwin_2D_realtime_enqueue_virtual_screen(output_virtual_screen);
+
+  if(gwin_2D_realtime_enqueue_virtual_screen_return != (signed char)0)
+  {
+    gwin_log_function_error("gwin_2D_realtime_enqueue_virtual_screen()", "returned with error",
+                            gwin_2D_realtime_enqueue_virtual_screen_return, "gwin_3D_render_virtual_scene()");
+
+    return (signed char)-3;
+  }
+
+  signed char gwin_delete_3D_virtual_scene_return = gwin_delete_3D_virtual_scene(which_virtual_scene);
+
+  if(gwin_delete_3D_virtual_scene_return != (signed char)0)
+  {
+    gwin_log_function_error("gwin_delete_3D_virtual_scene()", "returned with error", gwin_delete_3D_virtual_scene_return,
+                            "gwin_3D_render_virtual_scene()");
+
+    return (signed char)-4;
+  }
+
+  return (signed char)0;
+}
 
   signed char gwin_2D_realtime_enqueue_virtual_screen_return = gwin_2D_realtime_enqueue_virtual_screen(output_virtual_screen);
 

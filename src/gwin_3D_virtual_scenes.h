@@ -1,6 +1,7 @@
 #ifndef GWIN_3D_VIRTUAL_SCENES_H
 #define GWIN_3D_VIRTUAL_SCENES_H
 
+#include <pthread.h>
 #include "gwin_3D_rendering.h"
 
 // the triangles array, the materials array and the lights array are allocated on the heap by the user and then given to the
@@ -35,6 +36,7 @@ struct gwin_3D_virtual_scenes_table_node{
 typedef struct{
   gwin_3D_virtual_scenes_table_node *first;
   gwin_3D_virtual_scenes_table_node *last;
+  pthread_mutex_t mutex;
 }gwin_3D_virtual_scenes_table;
 
 extern gwin_3D_virtual_scenes_table _gwin_3D_virtual_scenes_table;
